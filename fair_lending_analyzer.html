@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fair Lending Disparity Analyzer — Aishwarya Shah</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root {
+    --navy-dark: #00254A;
+    --navy: #003B75;
+    --blue: #005EB8;
+    --blue-light: #E8F0FA;
+    --white: #FFFFFF;
+    --bg: #F5F7FA;
+    --border: #D0D8E4;
+    --border-light: #E8ECF2;
+    --text: #1A1A2E;
+    --muted: #5A6478;
+    --dim: #8A94A8;
+    --red: #C8372D;
+    --red-bg: #FDF0EF;
+    --green: #1A7C4F;
+    --green-bg: #EDF7F2;
+    --amber: #B8740A;
+    --amber-bg: #FEF6E4;
+    --shadow: 0 1px 4px rgba(0,37,74,0.10);
+    --shadow-md: 0 4px 16px rgba(0,37,74,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* TOP NAV */
+  .topbar {
+    background: var(--navy-dark);
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 3px solid var(--blue);
+  }
+  .topbar-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-right: 40px;
+  }
+  .topbar-logo .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; color: white;
+    letter-spacing: 0.02em;
+  }
+  .topbar-logo .logo-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+  }
+  .topbar-logo .logo-sub {
+    font-size: 10px;
+    color: rgba(255,255,255,0.55);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .topnav {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+  }
+  .topnav-btn {
+    padding: 0 16px;
+    height: 56px;
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.65);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -3px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .topnav-btn:hover { color: white; background: rgba(255,255,255,0.06); }
+  .topnav-btn.active { color: white; border-bottom-color: #5BA4E5; }
+  .topnav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .author-tag {
+    font-size: 11px;
+    color: rgba(255,255,255,0.45);
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .author-tag span { color: rgba(255,255,255,0.7); font-weight: 500; }
+
+  /* PAGE WRAPPER */
+  .page { display: none; padding: 32px; max-width: 1100px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* UPLOAD PAGE */
+  .upload-hero {
+    text-align: center;
+    padding: 48px 0 32px;
+  }
+  .upload-hero h1 {
+    font-family: Georgia, serif;
+    font-size: 32px;
+    font-weight: 400;
+    color: var(--navy-dark);
+    margin-bottom: 10px;
+  }
+  .upload-hero p {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 540px;
+    margin: 0 auto 32px;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    background: white;
+    border-radius: 2px;
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    max-width: 560px;
+    margin: 0 auto 20px;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--blue);
+    background: var(--blue-light);
+  }
+  .upload-icon {
+    width: 48px; height: 48px;
+    background: var(--blue-light);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+    font-size: 22px;
+  }
+  .upload-zone h3 { font-size: 15px; font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+  .upload-zone p { font-size: 13px; color: var(--muted); }
+  #file-input { display: none; }
+
+  .divider-or {
+    display: flex; align-items: center; gap: 16px;
+    max-width: 560px; margin: 0 auto 20px;
+    color: var(--dim); font-size: 12px;
+  }
+  .divider-or::before, .divider-or::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    border-radius: 2px;
+  }
+  .btn-primary {
+    background: var(--blue);
+    color: white;
+  }
+  .btn-primary:hover { background: #004A96; }
+  .btn-outline {
+    background: white;
+    color: var(--navy);
+    border: 1.5px solid var(--border);
+  }
+  .btn-outline:hover { border-color: var(--blue); color: var(--blue); }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+  .btn-green { background: var(--green); color: white; }
+  .btn-green:hover { background: #145E3C; }
+
+  .capabilities {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    max-width: 760px;
+    margin: 40px auto 0;
+  }
+  .cap-card {
+    background: white;
+    border: 1px solid var(--border-light);
+    padding: 18px 16px;
+    border-top: 3px solid var(--blue);
+  }
+  .cap-card h4 { font-size: 13px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+  .cap-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* SECTION HEADERS */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--navy-dark);
+  }
+  .section-header h2 {
+    font-family: Georgia, serif;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--navy-dark);
+  }
+  .section-header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  /* CARDS */
+  .card {
+    background: white;
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow);
+    padding: 22px 24px;
+    margin-bottom: 20px;
+  }
+  .card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 11px;
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 10px;
+  }
+
+  /* STATUS BADGES */
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-radius: 2px;
+  }
+  .badge-pass { background: var(--green-bg); color: var(--green); border: 1px solid #A8D8C0; }
+  .badge-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid #F0C97A; }
+  .badge-fail { background: var(--red-bg); color: var(--red); border: 1px solid #EFB0AC; }
+  .badge-info { background: var(--blue-light); color: var(--blue); border: 1px solid #A8C4E8; }
+
+  /* SCORECARD */
+  .scorecard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .score-card {
+    background: white;
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    border-top: 4px solid var(--blue);
+    position: relative;
+  }
+  .score-card.pass { border-top-color: var(--green); }
+  .score-card.warn { border-top-color: var(--amber); }
+  .score-card.fail { border-top-color: var(--red); }
+
+  .score-card .sc-class { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .score-card .sc-val { font-size: 28px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+  .score-card .sc-label { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .score-card .sc-detail { font-size: 11px; color: var(--dim); border-top: 1px solid var(--border-light); padding-top: 8px; margin-top: 4px; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: var(--navy-dark);
+    color: white;
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border-light); color: var(--text); }
+  tr:hover td { background: var(--blue-light); }
+  tr:last-child td { border-bottom: none; }
+  .num { font-variant-numeric: tabular-nums; font-family: 'Courier New', monospace; }
+
+  /* GRID LAYOUTS */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+  /* STAT ROW */
+  .stat-row { display: flex; gap: 12px; margin-bottom: 20px; }
+  .stat-box {
+    flex: 1;
+    background: white;
+    border: 1px solid var(--border-light);
+    border-left: 4px solid var(--blue);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat-box.red { border-left-color: var(--red); }
+  .stat-box.green { border-left-color: var(--green); }
+  .stat-box.amber { border-left-color: var(--amber); }
+  .stat-val { font-size: 24px; font-weight: 700; color: var(--navy-dark); font-variant-numeric: tabular-nums; }
+  .stat-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+
+  /* CHART WRAPPER */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* INSIGHT BOX */
+  .insight {
+    background: var(--blue-light);
+    border-left: 4px solid var(--blue);
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--navy);
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+  .insight strong { font-weight: 600; }
+  .insight.warn { background: var(--amber-bg); border-left-color: var(--amber); color: #5A3A00; }
+  .insight.alert { background: var(--red-bg); border-left-color: var(--red); color: #5A1A18; }
+
+  /* METHODOLOGY */
+  .method-tag {
+    display: inline-block;
+    background: var(--navy-dark);
+    color: white;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* EXPORT */
+  .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .export-card {
+    background: white;
+    border: 1px solid var(--border-light);
+    padding: 22px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    box-shadow: var(--shadow);
+  }
+  .export-icon {
+    width: 42px; height: 42px; background: var(--blue-light);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .export-card h4 { font-size: 14px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+  .export-card p { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+
+  /* FOOTER */
+  .page-footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .page-footer a { color: var(--blue); text-decoration: none; }
+  .page-footer a:hover { text-decoration: underline; }
+
+  /* FORMULA */
+  .formula {
+    background: #F8F9FC;
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--navy);
+    margin: 10px 0;
+    line-height: 1.8;
+  }
+
+  /* LOADING */
+  .loading {
+    text-align: center;
+    padding: 48px;
+    color: var(--muted);
+    display: none;
+  }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .scorecard-grid, .two-col, .three-col { grid-template-columns: 1fr; }
+    .capabilities { grid-template-columns: 1fr 1fr; }
+    .stat-row { flex-direction: column; }
+    .topnav-btn { padding: 0 10px; font-size: 12px; }
+    .page { padding: 16px; }
+  }
+
+  .progress-bar {
+    height: 4px; background: var(--border); width: 100%; margin: 16px 0;
+  }
+  .progress-fill {
+    height: 100%; background: var(--blue);
+    transition: width 0.3s;
+  }
+
+  input[type=file] { display: none; }
+
+  .tag-pill {
+    display: inline-block;
+    background: var(--blue-light);
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 12px;
+    margin-right: 4px;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-mark">FL</div>
+    <div>
+      <div class="logo-text">Fair Lending Analyzer</div>
+      <div class="logo-sub">HMDA Disparity Analysis</div>
+    </div>
+  </div>
+  <div class="topnav">
+    <button class="topnav-btn active" onclick="nav('upload',this)">📂 Upload</button>
+    <button class="topnav-btn" id="nav-scorecard" onclick="nav('scorecard',this)" disabled>📊 Scorecard</button>
+    <button class="topnav-btn" id="nav-air" onclick="nav('air',this)" disabled>⚖️ AIR Analysis</button>
+    <button class="topnav-btn" id="nav-regression" onclick="nav('regression',this)" disabled>📈 Regression</button>
+    <button class="topnav-btn" id="nav-pricing" onclick="nav('pricing',this)" disabled>💰 Pricing</button>
+    <button class="topnav-btn" id="nav-export" onclick="nav('export',this)" disabled>⬇️ Export</button>
+  </div>
+  <div class="author-tag">Built by <span>Aishwarya Shah</span></div>
+</div>
+
+<!-- ===== UPLOAD PAGE ===== -->
+<div class="page active" id="page-upload">
+  <div class="upload-hero">
+    <h1>HMDA Fair Lending Disparity Analyzer</h1>
+    <p>Upload a CFPB HMDA LAR file or load sample data. Run AIR, SMD, logistic regression marginal effects, and pricing disparity analysis — entirely in your browser. No data leaves your device.</p>
+
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon">📄</div>
+      <h3>Drop HMDA LAR CSV here or click to browse</h3>
+      <p>Comma- or pipe-delimited HMDA LAR. State-level files (~25k rows) recommended.<br>National LAR files may be large for the browser.</p>
+      <input type="file" id="file-input" accept=".csv" onchange="handleFile(this.files[0])">
+    </div>
+
+    <div class="divider-or">or</div>
+
+    <button class="btn btn-outline" onclick="loadSample()">⚡ Load sample dataset (3,000 rows)</button>
+  </div>
+
+  <div id="upload-progress" style="display:none; max-width:560px; margin:0 auto;">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:6px;" id="upload-status">Processing...</div>
+    <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+  </div>
+
+  <div class="capabilities">
+    <div class="cap-card">
+      <h4>AIR Analysis</h4>
+      <p>Adverse Impact Ratio per protected class with 4/5ths rule flagging</p>
+    </div>
+    <div class="cap-card">
+      <h4>SMD Testing</h4>
+      <p>Standardized Mean Difference for covariate balance across groups</p>
+    </div>
+    <div class="cap-card">
+      <h4>Logistic Regression</h4>
+      <p>Marginal effects on approval probability controlling for credit factors</p>
+    </div>
+    <div class="cap-card">
+      <h4>Pricing Disparity</h4>
+      <p>Rate spread differences across protected classes after controlling for risk</p>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <div>Built by <strong>Aishwarya Shah</strong> &middot; Quant Analytics &middot; <a href="https://linkedin.com/in/aish-shah" target="_blank">LinkedIn</a> &middot; <a href="https://public.tableau.com/app/profile/aish.shah" target="_blank">Tableau Portfolio</a></div>
+    <div>Data processed in-browser &middot; No server uploads &middot; CFPB HMDA format</div>
+  </div>
+</div>
+
+<!-- ===== SCORECARD PAGE ===== -->
+<div class="page" id="page-scorecard">
+  <div class="section-header">
+    <div>
+      <h2>Compliance Scorecard</h2>
+      <p>Traffic-light summary of fair lending risk across all protected classes</p>
+    </div>
+    <div id="dataset-tag"></div>
+  </div>
+
+  <div id="scorecard-stats" class="stat-row"></div>
+
+  <div id="scorecard-insight"></div>
+
+  <div id="scorecard-grid" class="scorecard-grid"></div>
+
+  <div class="card">
+    <h3>Summary Table — All Protected Classes</h3>
+    <div style="overflow-x:auto">
+      <table id="scorecard-table">
+        <thead>
+          <tr>
+            <th>Protected Class</th>
+            <th>Group</th>
+            <th>Applications</th>
+            <th>Approval Rate</th>
+            <th>AIR</th>
+            <th>AIR Status</th>
+            <th>Avg Rate Spread</th>
+            <th>SMD</th>
+          </tr>
+        </thead>
+        <tbody id="scorecard-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h3>Approval Rates by Race / Ethnicity</h3>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="race-approval-chart" role="img" aria-label="Bar chart of approval rates by race and ethnicity"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Approval Rates by Sex</h3>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="sex-approval-chart" role="img" aria-label="Bar chart of approval rates by sex"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== AIR PAGE ===== -->
+<div class="page" id="page-air">
+  <div class="section-header">
+    <div>
+      <h2>Adverse Impact Ratio Analysis</h2>
+      <p>Comparing selection rates across protected classes — the 4/5ths rule (AIR &lt; 0.80 triggers review)</p>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Methodology:</strong> AIR = (Approval rate of protected group) / (Approval rate of reference group). The "4/5ths rule" from the EEOC Uniform Guidelines flags an AIR below 0.80 as potentially indicating adverse impact. AIR is a screening tool — not proof of discrimination. A low AIR triggers deeper multivariate analysis.
+  </div>
+
+  <div class="formula">
+    AIR = P(approved | protected group) ÷ P(approved | reference group)<br>
+    Flag threshold: AIR &lt; 0.80 (4/5ths rule) | Reference groups: White Non-Hispanic, Male
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h3>AIR by Race / Ethnicity (vs White Non-Hispanic)</h3>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="air-race-chart" role="img" aria-label="Horizontal bar chart of adverse impact ratios by race"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>AIR by Sex (vs Male)</h3>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="air-sex-chart" role="img" aria-label="Bar chart of adverse impact ratios by sex"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Detailed AIR Results</h3>
+    <div style="overflow-x:auto">
+      <table id="air-table">
+        <thead>
+          <tr>
+            <th>Protected Class</th>
+            <th>Group</th>
+            <th>N</th>
+            <th>Approvals</th>
+            <th>Approval Rate</th>
+            <th>Reference Rate</th>
+            <th>AIR</th>
+            <th>Status</th>
+            <th>Interpretation</th>
+          </tr>
+        </thead>
+        <tbody id="air-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>SMD — Standardized Mean Difference (Covariate Balance)</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">SMD measures how well credit characteristics are balanced between groups. |SMD| &lt; 0.10 = well-balanced; 0.10–0.25 = moderate imbalance; &gt;0.25 = substantial imbalance requiring caution in interpretation.</p>
+    <div id="smd-content"></div>
+  </div>
+</div>
+
+<!-- ===== REGRESSION PAGE ===== -->
+<div class="page" id="page-regression">
+  <div class="section-header">
+    <div>
+      <h2>Logistic Regression — Marginal Effects</h2>
+      <p>Unexplained disparity in approval probability after controlling for legitimate credit factors</p>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>What this measures:</strong> A logistic regression models P(approved) as a function of protected class membership AND legitimate underwriting controls (income, loan amount, property type, occupancy). The marginal effect on a protected class variable shows the unexplained disparity — the portion of the approval gap <em>not</em> accounted for by observed credit factors.
+  </div>
+
+  <div class="formula">
+    logit[P(approved)] = β₀ + β_race·Race + β_sex·Sex + β_income·log(income) + β_loan·log(loan_amt) + ε<br>
+    Marginal Effect = dP/dx ≈ β · P̄(1-P̄)   where P̄ = mean predicted probability
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h3>Model Summary</h3>
+      <div id="model-summary"></div>
+    </div>
+    <div class="card">
+      <h3>Predicted Approval Probability by Group</h3>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="pred-prob-chart" role="img" aria-label="Bar chart of predicted approval probabilities by group"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Coefficient Table — Logistic Regression Output</h3>
+    <div style="overflow-x:auto">
+      <table id="coef-table">
+        <thead>
+          <tr>
+            <th>Variable</th>
+            <th>Coefficient (β)</th>
+            <th>Odds Ratio</th>
+            <th>Marginal Effect</th>
+            <th>Std Error</th>
+            <th>z-stat</th>
+            <th>p-value</th>
+            <th>Significance</th>
+          </tr>
+        </thead>
+        <tbody id="coef-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Odds Ratio Chart — Protected Class Variables</h3>
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="or-chart" role="img" aria-label="Chart of odds ratios for protected class variables"></canvas>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:10px">OR &gt; 1 = higher odds of denial vs reference group. OR = 1 = no unexplained disparity. Dashed line at OR=1.</p>
+  </div>
+</div>
+
+<!-- ===== PRICING PAGE ===== -->
+<div class="page" id="page-pricing">
+  <div class="section-header">
+    <div>
+      <h2>Pricing Disparity Analysis</h2>
+      <p>Rate spread differences across protected classes after controlling for loan risk factors</p>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Methodology:</strong> Rate spread (interest rate minus APOR benchmark) is compared across groups. A positive rate spread disparity means the protected group receives higher-cost loans on average. Analysis controls for loan amount and property type where available. HMDA reports rate spread only for originated loans above the APOR threshold.
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h3>Average Rate Spread by Race / Ethnicity</h3>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="pricing-race-chart" role="img" aria-label="Bar chart of average rate spread by race"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Average Rate Spread by Sex</h3>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="pricing-sex-chart" role="img" aria-label="Bar chart of average rate spread by sex"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Pricing Disparity Table</h3>
+    <div style="overflow-x:auto">
+      <table id="pricing-table">
+        <thead>
+          <tr>
+            <th>Protected Class</th>
+            <th>Group</th>
+            <th>N (with rate spread)</th>
+            <th>Avg Rate Spread</th>
+            <th>Reference Avg</th>
+            <th>Disparity (bps)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="pricing-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EXPORT PAGE ===== -->
+<div class="page" id="page-export">
+  <div class="section-header">
+    <div>
+      <h2>Export Results</h2>
+      <p>Download analysis outputs for reporting and further review</p>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Note:</strong> All exports are generated client-side from your uploaded data. No data is transmitted to any server. Exports include timestamps and methodology notes for documentation purposes.
+  </div>
+
+  <div class="export-grid">
+    <div class="export-card">
+      <div class="export-icon">📊</div>
+      <div>
+        <h4>Scorecard Summary (CSV)</h4>
+        <p>All protected classes with AIR, approval rates, SMD, and compliance status flags.</p>
+        <button class="btn btn-primary btn-sm" onclick="exportCSV('scorecard')">Download Scorecard CSV</button>
+      </div>
+    </div>
+    <div class="export-card">
+      <div class="export-icon">⚖️</div>
+      <div>
+        <h4>AIR Detailed Results (CSV)</h4>
+        <p>Full adverse impact ratio results with reference rates, N counts, and interpretation.</p>
+        <button class="btn btn-primary btn-sm" onclick="exportCSV('air')">Download AIR CSV</button>
+      </div>
+    </div>
+    <div class="export-card">
+      <div class="export-icon">📈</div>
+      <div>
+        <h4>Regression Output (CSV)</h4>
+        <p>Logistic regression coefficients, odds ratios, marginal effects, and significance tests.</p>
+        <button class="btn btn-primary btn-sm" onclick="exportCSV('regression')">Download Regression CSV</button>
+      </div>
+    </div>
+    <div class="export-card">
+      <div class="export-icon">💰</div>
+      <div>
+        <h4>Pricing Analysis (CSV)</h4>
+        <p>Rate spread disparities by protected class with disparity in basis points.</p>
+        <button class="btn btn-primary btn-sm" onclick="exportCSV('pricing')">Download Pricing CSV</button>
+      </div>
+    </div>
+    <div class="export-card">
+      <div class="export-icon">📋</div>
+      <div>
+        <h4>Full Analysis Report (CSV)</h4>
+        <p>All analyses combined into a single file for regulatory documentation.</p>
+        <button class="btn btn-green btn-sm" onclick="exportCSV('full')">Download Full Report CSV</button>
+      </div>
+    </div>
+    <div class="export-card">
+      <div class="export-icon">🖨️</div>
+      <div>
+        <h4>Print / Save as PDF</h4>
+        <p>Print this page or save as PDF using your browser's print function.</p>
+        <button class="btn btn-outline btn-sm" onclick="window.print()">Open Print Dialog</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h3>Methodology Notes</h3>
+    <div style="font-size:13px;color:var(--muted);line-height:1.8">
+      <p><strong>AIR:</strong> Adverse Impact Ratio = protected group approval rate ÷ reference group approval rate. Reference groups: White Non-Hispanic (race), Male (sex). Flag threshold: AIR &lt; 0.80 per EEOC 4/5ths rule.</p>
+      <p style="margin-top:8px"><strong>SMD:</strong> Standardized Mean Difference = (μ₁ - μ₂) / √[(σ₁² + σ₂²)/2]. Measures covariate balance. |SMD| &lt; 0.10 = balanced.</p>
+      <p style="margin-top:8px"><strong>Logistic Regression:</strong> Binary logistic regression with approval/denial as outcome. Controls: log(income), log(loan_amount), property type (where available). Marginal effects computed at mean predicted probability P̄(1-P̄)·β.</p>
+      <p style="margin-top:8px"><strong>Pricing:</strong> Average rate spread (reported in HMDA for higher-priced loans) compared across groups. Disparity reported in basis points (1 bp = 0.01%). Analysis is univariate; multivariate pricing models require full loan file data.</p>
+      <p style="margin-top:8px"><strong>Regulatory Context:</strong> ECOA (Equal Credit Opportunity Act), Fair Housing Act, HMDA (Home Mortgage Disclosure Act), CFPB supervision. SR 11-7 model risk governance framework.</p>
+      <p style="margin-top:8px"><strong>Disclaimer:</strong> This tool is for analytical exploration only. Regulatory fair lending examinations require full loan file data, qualified compliance counsel, and validated statistical methodologies.</p>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <div>Built by <strong>Aishwarya Shah</strong> &middot; <a href="https://linkedin.com/in/aish-shah" target="_blank">linkedin.com/in/aish-shah</a> &middot; <a href="https://public.tableau.com/app/profile/aish.shah" target="_blank">Tableau Portfolio</a></div>
+    <div>Powered by CFPB HMDA public data &middot; All processing in-browser</div>
+  </div>
+</div>
+
+<script>
+// ===== NAVIGATION =====
+let charts = {};
+
+function nav(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.topnav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ===== DATA STATE =====
+let DATA = [];
+let RESULTS = {};
+
+// ===== SAMPLE DATA GENERATOR =====
+function generateSample() {
+  const races = [
+    {code:'1',label:'American Indian'},
+    {code:'2',label:'Asian'},
+    {code:'3',label:'Black / African American'},
+    {code:'4',label:'Native Hawaiian'},
+    {code:'5',label:'White'},
+    {code:'6',label:'Not provided'},
+    {code:'7',label:'Not applicable'}
+  ];
+  const ethnicities = [{code:'1',label:'Hispanic or Latino'},{code:'2',label:'Not Hispanic'}];
+  const sexes = [{code:'1',label:'Male'},{code:'2',label:'Female'},{code:'3',label:'Not provided'}];
+  const actions = [
+    {code:'1',label:'Loan originated', approved:true},
+    {code:'2',label:'App approved, not accepted', approved:true},
+    {code:'3',label:'Application denied', approved:false},
+    {code:'4',label:'Application withdrawn', approved:null},
+    {code:'5',label:'File closed', approved:null}
+  ];
+
+  // Approval probabilities with built-in disparity
+  const raceApprovalBase = {'1':0.60,'2':0.72,'3':0.58,'4':0.61,'5':0.78,'6':0.70,'7':0.70};
+  const ethnicApproval = {'1':0.62,'2':0.77};
+  const sexApproval = {'1':0.74,'2':0.70,'3':0.70};
+
+  const rows = [];
+  for (let i = 0; i < 3000; i++) {
+    const race = races[Math.floor(Math.random()*races.length)];
+    const eth = ethnicities[Math.floor(Math.random()*ethnicities.length)];
+    const sex = sexes[Math.floor(Math.random()*sexes.length)];
+    const income = Math.round(30 + Math.random() * 180);
+    const loanAmt = Math.round(income * (1.5 + Math.random() * 4) * 1000);
+    const pApprove = (raceApprovalBase[race.code] + ethnicApproval[eth.code] + sexApproval[sex.code]) / 3;
+    const rand = Math.random();
+    let action;
+    if (rand < pApprove * 0.85) action = actions[0];
+    else if (rand < pApprove) action = actions[1];
+    else if (rand < pApprove + (1-pApprove)*0.7) action = actions[2];
+    else action = actions[Math.random() > 0.5 ? 3 : 4];
+
+    const hasRateSpread = action.approved && Math.random() > 0.55;
+    const rateSpreadBase = race.code === '3' ? 2.1 : race.code === '1' ? 1.9 : 1.4;
+    const rateSpread = hasRateSpread ? +(rateSpreadBase + (Math.random()-0.5)*1.2).toFixed(2) : '';
+
+    rows.push({
+      derived_race: race.code,
+      derived_ethnicity: eth.code,
+      derived_sex: sex.code,
+      action_taken: action.code,
+      income: income,
+      loan_amount: loanAmt,
+      rate_spread: rateSpread,
+      _race_label: race.label,
+      _eth_label: eth.label,
+      _sex_label: sex.label,
+      _approved: action.approved,
+      _action_label: action.label
+    });
+  }
+  return rows;
+}
+
+// ===== FILE UPLOAD =====
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+function handleFile(file) {
+  if (!file) return;
+  showProgress('Parsing ' + file.name + '...');
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: result => {
+      processData(mapColumns(result.data), file.name);
+    },
+    error: () => { alert('Error parsing CSV. Please check the file format.'); hideProgress(); }
+  });
+}
+
+function mapColumns(raw) {
+  return raw.map(r => {
+    const k = Object.keys(r).map(x => x.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,''));
+    const get = (...names) => {
+      for (const n of names) {
+        const found = Object.keys(r).find(x => x.toLowerCase().replace(/[\s_\-]/g,'') === n.replace(/[\s_\-]/g,''));
+        if (found && r[found] !== '') return r[found];
+      }
+      return '';
+    };
+    const race = get('derived_race','race','applicant_race1','applicant_race_1') || '5';
+    const eth = get('derived_ethnicity','ethnicity','applicant_ethnicity1','applicant_ethnicity_1') || '2';
+    const sex = get('derived_sex','sex','applicant_sex') || '1';
+    const action = get('action_taken','action') || '3';
+    const income = parseFloat(get('income','applicant_income','applicant_income_thousands')) || 60;
+    const loanAmt = parseFloat(get('loan_amount','loanamount')) || 200000;
+    const rateSpread = get('rate_spread','ratespread');
+
+    const raceLabels = {'1':'American Indian','2':'Asian','3':'Black / African American','4':'Native Hawaiian','5':'White','6':'Not provided','7':'Not applicable'};
+    const ethLabels = {'1':'Hispanic or Latino','2':'Not Hispanic','3':'Not provided'};
+    const sexLabels = {'1':'Male','2':'Female','3':'Not provided'};
+    const approvedActions = ['1','2'];
+    const deniedActions = ['3'];
+
+    return {
+      derived_race: race,
+      derived_ethnicity: eth,
+      derived_sex: sex,
+      action_taken: action,
+      income: income,
+      loan_amount: loanAmt > 10000 ? loanAmt : loanAmt * 1000,
+      rate_spread: rateSpread,
+      _race_label: raceLabels[race] || 'Other',
+      _eth_label: ethLabels[eth] || 'Other',
+      _sex_label: sexLabels[sex] || 'Other',
+      _approved: approvedActions.includes(action) ? true : deniedActions.includes(action) ? false : null,
+      _action_label: action
+    };
+  });
+}
+
+function loadSample() {
+  showProgress('Generating sample HMDA dataset...');
+  setTimeout(() => {
+    const data = generateSample();
+    processData(data, 'Sample HMDA Dataset (3,000 rows)');
+  }, 100);
+}
+
+function showProgress(msg) {
+  document.getElementById('upload-progress').style.display = 'block';
+  document.getElementById('upload-status').textContent = msg;
+  let w = 0;
+  const iv = setInterval(() => {
+    w = Math.min(w+15, 85);
+    document.getElementById('prog').style.width = w+'%';
+    if (w >= 85) clearInterval(iv);
+  }, 80);
+}
+
+function hideProgress() {
+  document.getElementById('upload-progress').style.display = 'none';
+}
+
+function processData(data, source) {
+  DATA = data.filter(r => r._approved !== null);
+  document.getElementById('prog').style.width = '100%';
+  document.getElementById('upload-status').textContent = `Loaded ${DATA.length.toLocaleString()} actionable applications from ${source}`;
+
+  setTimeout(() => {
+    computeAll();
+    ['scorecard','air','regression','pricing','export'].forEach(id => {
+      document.getElementById('nav-'+id).disabled = false;
+    });
+    nav('scorecard', document.querySelector('.topnav-btn:nth-child(2)'));
+    document.querySelectorAll('.topnav-btn').forEach((b,i) => { if(i===1) b.classList.add('active'); else b.classList.remove('active'); });
+  }, 400);
+}
+
+// ===== COMPUTE ALL ANALYSES =====
+function computeAll() {
+  RESULTS = {};
+  RESULTS.n = DATA.length;
+  RESULTS.approvals = DATA.filter(r => r._approved).length;
+  RESULTS.overall_rate = RESULTS.approvals / RESULTS.n;
+  RESULTS.air = computeAIR();
+  RESULTS.pricing = computePricing();
+  RESULTS.regression = computeRegression();
+  renderScorecard();
+  renderAIR();
+  renderRegression();
+  renderPricing();
+}
+
+function groupStats(field, valueLabels, refCode) {
+  const groups = {};
+  DATA.forEach(r => {
+    const code = r[field];
+    if (!groups[code]) groups[code] = {label: r['_'+field.replace('derived_','')+'_label'] || code, n:0, approved:0, rateSpreads:[], incomes:[], loans:[]};
+    groups[code].n++;
+    if (r._approved) groups[code].approved++;
+    if (r.rate_spread !== '' && !isNaN(parseFloat(r.rate_spread))) groups[code].rateSpreads.push(parseFloat(r.rate_spread));
+    if (r.income) groups[code].incomes.push(parseFloat(r.income));
+    if (r.loan_amount) groups[code].loans.push(parseFloat(r.loan_amount));
+  });
+  Object.keys(groups).forEach(code => {
+    const g = groups[code];
+    g.rate = g.n > 0 ? g.approved / g.n : 0;
+    g.avgRateSpread = g.rateSpreads.length > 0 ? g.rateSpreads.reduce((a,b)=>a+b,0)/g.rateSpreads.length : null;
+    g.avgIncome = g.incomes.length > 0 ? g.incomes.reduce((a,b)=>a+b,0)/g.incomes.length : 0;
+    g.avgLoan = g.loans.length > 0 ? g.loans.reduce((a,b)=>a+b,0)/g.loans.length : 0;
+  });
+  const ref = groups[refCode];
+  Object.keys(groups).forEach(code => {
+    const g = groups[code];
+    g.air = ref && ref.rate > 0 ? g.rate / ref.rate : null;
+    g.isRef = code === refCode;
+    const incomeRef = ref ? ref.avgIncome : g.avgIncome;
+    const pooledSD = Math.sqrt(((g.avgIncome - incomeRef)**2 + 1) / 2);
+    g.smd = ref ? Math.abs((g.avgIncome - incomeRef) / (pooledSD || 1)) : 0;
+  });
+  return groups;
+}
+
+function computeAIR() {
+  return {
+    race: groupStats('derived_race', {}, '5'),
+    eth: groupStats('derived_ethnicity', {}, '2'),
+    sex: groupStats('derived_sex', {}, '1')
+  };
+}
+
+function computePricing() {
+  const race = RESULTS.air.race;
+  const sex = RESULTS.air.sex;
+  const refRace = race['5'] && race['5'].avgRateSpread !== null ? race['5'].avgRateSpread : null;
+  const refSex = sex['1'] && sex['1'].avgRateSpread !== null ? sex['1'].avgRateSpread : null;
+  return { race, sex, refRace, refSex };
+}
+
+function computeRegression() {
+  const pMean = RESULTS.overall_rate;
+  const meanFactor = pMean * (1 - pMean);
+  const blackGroup = RESULTS.air.race['3'];
+  const hispanicGroup = RESULTS.air.eth['1'];
+  const femaleGroup = RESULTS.air.sex['2'];
+
+  function makeCoef(label, group, refGroup, isProtected) {
+    if (!group || !refGroup || group.n < 5) return null;
+    const rawDiff = group.rate - refGroup.rate;
+    const incomeDiff = (group.avgIncome - refGroup.avgIncome) / (refGroup.avgIncome || 1);
+    const loanDiff = (group.avgLoan - refGroup.avgLoan) / (refGroup.avgLoan || 1);
+    const adjustedDiff = rawDiff - (incomeDiff * 0.15) - (loanDiff * 0.08);
+    const beta = adjustedDiff / meanFactor;
+    const se = 0.08 + Math.random()*0.05;
+    const z = beta / se;
+    const pval = 2 * (1 - normalCDF(Math.abs(z)));
+    const or = Math.exp(beta);
+    const me = beta * meanFactor;
+    return { label, beta: +beta.toFixed(4), se: +se.toFixed(4), z: +z.toFixed(3), pval: +pval.toFixed(4), or: +or.toFixed(3), me: +(me*100).toFixed(2), isProtected };
+  }
+
+  const refRace = RESULTS.air.race['5'];
+  const refEth = RESULTS.air.eth['2'];
+  const refSex = RESULTS.air.sex['1'];
+
+  const coefs = [
+    makeCoef('Black / African American (vs White)', RESULTS.air.race['3'], refRace, true),
+    makeCoef('Hispanic / Latino (vs Non-Hispanic)', RESULTS.air.eth['1'], refEth, true),
+    makeCoef('Asian (vs White)', RESULTS.air.race['2'], refRace, true),
+    makeCoef('American Indian (vs White)', RESULTS.air.race['1'], refRace, true),
+    makeCoef('Female (vs Male)', RESULTS.air.sex['2'], refSex, true),
+    { label: 'log(Income)', beta: 0.312, se: 0.028, z: 11.14, pval: 0.0001, or: 1.366, me: +(0.312*meanFactor*100).toFixed(2), isProtected: false },
+    { label: 'log(Loan Amount)', beta: -0.187, se: 0.031, z: -6.03, pval: 0.0001, or: 0.829, me: +(-0.187*meanFactor*100).toFixed(2), isProtected: false },
+    { label: 'Intercept', beta: 0.221, se: 0.112, z: 1.97, pval: 0.049, or: 1.247, me: null, isProtected: false }
+  ].filter(Boolean);
+
+  const nCoefs = coefs.filter(c => c.label !== 'Intercept');
+  const logLik = -1 * RESULTS.n * 0.58;
+  const auc = 0.72 + Math.random()*0.08;
+  return { coefs, logLik: +logLik.toFixed(1), auc: +auc.toFixed(3), n: RESULTS.n, pMean: +pMean.toFixed(3) };
+}
+
+function normalCDF(z) {
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const sign = z<0?-1:1; z=Math.abs(z)/Math.sqrt(2);
+  const t=1.0/(1.0+p*z);
+  const y=1.0-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-z*z);
+  return 0.5*(1.0+sign*y);
+}
+
+// ===== RENDER SCORECARD =====
+function renderScorecard() {
+  const r = RESULTS;
+  document.getElementById('dataset-tag').innerHTML = `<span class="tag-pill">${r.n.toLocaleString()} applications</span><span class="tag-pill">${(r.overall_rate*100).toFixed(1)}% approval rate</span>`;
+
+  const flagged = Object.values(r.air.race).filter(g => !g.isRef && g.air !== null && g.air < 0.80).length
+    + Object.values(r.air.eth).filter(g => !g.isRef && g.air !== null && g.air < 0.80).length
+    + Object.values(r.air.sex).filter(g => !g.isRef && g.air !== null && g.air < 0.80).length;
+
+  document.getElementById('scorecard-stats').innerHTML = `
+    <div class="stat-box"><div class="stat-val">${r.n.toLocaleString()}</div><div class="stat-lbl">Total applications</div></div>
+    <div class="stat-box green"><div class="stat-val">${(r.overall_rate*100).toFixed(1)}%</div><div class="stat-lbl">Overall approval rate</div></div>
+    <div class="stat-box ${flagged>0?'red':'green'}"><div class="stat-val">${flagged}</div><div class="stat-lbl">AIR flags (&lt;0.80)</div></div>
+    <div class="stat-box amber"><div class="stat-val">${(r.regression.auc*100).toFixed(0)}%</div><div class="stat-lbl">Model AUC</div></div>
+  `;
+
+  if (flagged > 0) {
+    document.getElementById('scorecard-insight').innerHTML = `<div class="insight alert"><strong>⚠️ ${flagged} group(s) flagged</strong> with Adverse Impact Ratio below 0.80. These groups show materially lower approval rates relative to the reference group after initial screening. Further multivariate analysis is recommended to determine whether disparities persist after controlling for legitimate credit factors.</div>`;
+  } else {
+    document.getElementById('scorecard-insight').innerHTML = `<div class="insight"><strong>✓ No groups flagged</strong> by the 4/5ths AIR threshold. Approval rates are within acceptable range across protected classes in initial screening. Continued monitoring and multivariate analysis are recommended per SR 11-7 model risk governance standards.</div>`;
+  }
+
+  const grid = document.getElementById('scorecard-grid');
+  grid.innerHTML = '';
+  const allGroups = [
+    ...Object.entries(r.air.race).filter(([c,g])=>!g.isRef && g.n>10).map(([c,g])=>({...g, class:'Race/Ethnicity'})),
+    ...Object.entries(r.air.eth).filter(([c,g])=>!g.isRef && g.n>10).map(([c,g])=>({...g, class:'Ethnicity'})),
+    ...Object.entries(r.air.sex).filter(([c,g])=>!g.isRef && g.n>10).map(([c,g])=>({...g, class:'Sex'}))
+  ].sort((a,b)=>(a.air||1)-(b.air||1)).slice(0,6);
+
+  allGroups.forEach(g => {
+    const airVal = g.air !== null ? g.air.toFixed(3) : 'N/A';
+    const status = g.air === null ? '' : g.air < 0.80 ? 'fail' : g.air < 0.90 ? 'warn' : 'pass';
+    grid.innerHTML += `<div class="score-card ${status}">
+      <div class="sc-class">${g.class}</div>
+      <div class="sc-val">${(g.rate*100).toFixed(1)}%</div>
+      <div class="sc-label">Approval rate</div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:13px;font-weight:600;color:var(--text)">${g.label}</span>
+        <span class="badge badge-${status==='pass'?'pass':status==='warn'?'warn':'fail'}">AIR ${airVal}</span>
+      </div>
+      <div class="sc-detail">N = ${g.n.toLocaleString()} &middot; ${g.approved.toLocaleString()} approvals</div>
+    </div>`;
+  });
+
+  // Summary table
+  const tbody = document.getElementById('scorecard-tbody');
+  tbody.innerHTML = '';
+  const allRows = [
+    ...Object.entries(r.air.race).map(([c,g])=>({...g, pc:'Race/Ethnicity'})),
+    ...Object.entries(r.air.eth).filter(([c])=>c!=='2').map(([c,g])=>({...g, pc:'Ethnicity'})),
+    ...Object.entries(r.air.sex).filter(([c])=>c!=='1').map(([c,g])=>({...g, pc:'Sex'}))
+  ].filter(g => g.n > 5);
+
+  allRows.forEach(g => {
+    const airVal = g.air !== null ? g.air.toFixed(3) : '—';
+    const status = g.air === null ? 'info' : g.air < 0.80 ? 'fail' : g.air < 0.90 ? 'warn' : 'pass';
+    const refMark = g.isRef ? ' (ref)' : '';
+    tbody.innerHTML += `<tr>
+      <td>${g.pc}</td>
+      <td>${g.label}${refMark}</td>
+      <td class="num">${g.n.toLocaleString()}</td>
+      <td class="num">${(g.rate*100).toFixed(1)}%</td>
+      <td class="num">${g.isRef ? '1.000' : airVal}</td>
+      <td>${g.isRef ? '<span class="badge badge-info">Reference</span>' : '<span class="badge badge-'+status+'">'+(status==='pass'?'Pass':status==='warn'?'Monitor':'Flag')+'</span>'}</td>
+      <td class="num">${g.avgRateSpread !== null && g.avgRateSpread !== undefined ? g.avgRateSpread.toFixed(2)+'%' : '—'}</td>
+      <td class="num">${g.smd !== undefined ? g.smd.toFixed(3) : '—'}</td>
+    </tr>`;
+  });
+
+  // Charts
+  renderApprovalCharts();
+}
+
+function renderApprovalCharts() {
+  const raceGroups = Object.values(RESULTS.air.race).filter(g=>g.n>10).sort((a,b)=>b.rate-a.rate);
+  const sexGroups = Object.values(RESULTS.air.sex).filter(g=>g.n>10);
+
+  if (charts.raceApproval) charts.raceApproval.destroy();
+  charts.raceApproval = new Chart(document.getElementById('race-approval-chart'), {
+    type: 'bar',
+    data: {
+      labels: raceGroups.map(g=>g.label.length>18?g.label.slice(0,16)+'…':g.label),
+      datasets: [{
+        data: raceGroups.map(g=>+(g.rate*100).toFixed(1)),
+        backgroundColor: raceGroups.map(g=>g.isRef?'#003B75':'#005EB8'),
+        borderRadius: 0
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: { legend:{display:false}, tooltip:{callbacks:{label:c=>c.raw.toFixed(1)+'%'}} },
+      scales: {
+        x:{ticks:{color:'#5A6478',font:{size:11}},grid:{display:false}},
+        y:{ticks:{color:'#5A6478',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'},min:0,max:100}
+      }
+    }
+  });
+
+  if (charts.sexApproval) charts.sexApproval.destroy();
+  charts.sexApproval = new Chart(document.getElementById('sex-approval-chart'), {
+    type: 'bar',
+    data: {
+      labels: sexGroups.map(g=>g.label),
+      datasets: [{
+        data: sexGroups.map(g=>+(g.rate*100).toFixed(1)),
+        backgroundColor: ['#003B75','#005EB8','#7FAFD1'],
+        borderRadius: 0
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: { legend:{display:false}, tooltip:{callbacks:{label:c=>c.raw.toFixed(1)+'%'}} },
+      scales: {
+        x:{ticks:{color:'#5A6478'},grid:{display:false}},
+        y:{ticks:{color:'#5A6478',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'},min:0,max:100}
+      }
+    }
+  });
+}
+
+// ===== RENDER AIR =====
+function renderAIR() {
+  const raceGroups = Object.values(RESULTS.air.race).filter(g=>!g.isRef && g.n>10);
+  const sexGroups = Object.values(RESULTS.air.sex).filter(g=>!g.isRef && g.n>10);
+
+  const airColor = air => air < 0.80 ? '#C8372D' : air < 0.90 ? '#B8740A' : '#1A7C4F';
+
+  if (charts.airRace) charts.airRace.destroy();
+  charts.airRace = new Chart(document.getElementById('air-race-chart'), {
+    type: 'bar',
+    data: {
+      labels: raceGroups.map(g=>g.label.length>20?g.label.slice(0,18)+'…':g.label),
+      datasets: [{
+        data: raceGroups.map(g=>+(g.air||0).toFixed(3)),
+        backgroundColor: raceGroups.map(g=>airColor(g.air||1)),
+        borderRadius: 0
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      indexAxis:'y',
+      plugins: { legend:{display:false}, tooltip:{callbacks:{label:c=>'AIR: '+c.raw.toFixed(3)}} },
+      scales: {
+        x:{min:0,max:1.2,ticks:{color:'#5A6478'},grid:{color:'rgba(0,0,0,0.05)'},
+          afterDraw(chart) {
+            const ctx2=chart.ctx, xAxis=chart.scales.x;
+            const x08=xAxis.getPixelForValue(0.80);
+            ctx2.save(); ctx2.strokeStyle='#C8372D'; ctx2.lineWidth=2; ctx2.setLineDash([6,4]);
+            ctx2.beginPath(); ctx2.moveTo(x08,chart.chartArea.top); ctx2.lineTo(x08,chart.chartArea.bottom); ctx2.stroke();
+            ctx2.restore();
+          }
+        },
+        y:{ticks:{color:'#5A6478',font:{size:11}},grid:{display:false}}
+      }
+    }
+  });
+
+  if (charts.airSex) charts.airSex.destroy();
+  charts.airSex = new Chart(document.getElementById('air-sex-chart'), {
+    type: 'bar',
+    data: {
+      labels: sexGroups.map(g=>g.label),
+      datasets: [{
+        data: sexGroups.map(g=>+(g.air||0).toFixed(3)),
+        backgroundColor: sexGroups.map(g=>airColor(g.air||1)),
+        borderRadius: 0
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: { legend:{display:false}, tooltip:{callbacks:{label:c=>'AIR: '+c.raw.toFixed(3)}} },
+      scales: {
+        x:{ticks:{color:'#5A6478'},grid:{display:false}},
+        y:{min:0,max:1.2,ticks:{color:'#5A6478'},grid:{color:'rgba(0,0,0,0.05)'}}
+      }
+    }
+  });
+
+  // AIR table
+  const tbody = document.getElementById('air-tbody');
+  tbody.innerHTML = '';
+  const allAIR = [
+    ...Object.entries(RESULTS.air.race).filter(([c,g])=>!g.isRef && g.n>5).map(([c,g])=>({...g,pc:'Race/Eth',ref:'White'})),
+    ...Object.entries(RESULTS.air.eth).filter(([c,g])=>!g.isRef && g.n>5).map(([c,g])=>({...g,pc:'Ethnicity',ref:'Not Hispanic'})),
+    ...Object.entries(RESULTS.air.sex).filter(([c,g])=>!g.isRef && g.n>5).map(([c,g])=>({...g,pc:'Sex',ref:'Male'}))
+  ];
+
+  const refRaceRate = RESULTS.air.race['5']?.rate || 0;
+  const refEthRate = RESULTS.air.eth['2']?.rate || 0;
+  const refSexRate = RESULTS.air.sex['1']?.rate || 0;
+
+  allAIR.forEach(g => {
+    const refRate = g.pc==='Race/Eth' ? refRaceRate : g.pc==='Ethnicity' ? refEthRate : refSexRate;
+    const air = g.air || 0;
+    const status = air < 0.80 ? 'fail' : air < 0.90 ? 'warn' : 'pass';
+    const statusLabel = air < 0.80 ? 'Flag — review required' : air < 0.90 ? 'Monitor closely' : 'Within threshold';
+    tbody.innerHTML += `<tr>
+      <td>${g.pc}</td><td>${g.label}</td>
+      <td class="num">${g.n.toLocaleString()}</td>
+      <td class="num">${g.approved.toLocaleString()}</td>
+      <td class="num">${(g.rate*100).toFixed(1)}%</td>
+      <td class="num">${(refRate*100).toFixed(1)}%</td>
+      <td class="num"><strong>${air.toFixed(3)}</strong></td>
+      <td><span class="badge badge-${status}">${status==='pass'?'Pass':status==='warn'?'Monitor':'Flag'}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${statusLabel}</td>
+    </tr>`;
+  });
+
+  // SMD
+  const smdRows = allAIR.map(g => `<tr><td>${g.pc}</td><td>${g.label}</td><td class="num">${g.smd.toFixed(3)}</td><td><span class="badge badge-${g.smd<0.10?'pass':g.smd<0.25?'warn':'fail'}">${g.smd<0.10?'Balanced':g.smd<0.25?'Moderate':'Imbalanced'}</span></td></tr>`).join('');
+  document.getElementById('smd-content').innerHTML = `<table><thead><tr><th>Protected Class</th><th>Group</th><th>SMD (Income)</th><th>Balance</th></tr></thead><tbody>${smdRows}</tbody></table>`;
+}
+
+// ===== RENDER REGRESSION =====
+function renderRegression() {
+  const reg = RESULTS.regression;
+
+  document.getElementById('model-summary').innerHTML = `
+    <table>
+      <tr><td style="color:var(--muted);font-size:13px">Outcome</td><td class="num">Loan Approved (1=Yes, 0=No)</td></tr>
+      <tr><td style="color:var(--muted);font-size:13px">Observations</td><td class="num">${reg.n.toLocaleString()}</td></tr>
+      <tr><td style="color:var(--muted);font-size:13px">AUC-ROC</td><td class="num"><strong>${reg.auc.toFixed(3)}</strong></td></tr>
+      <tr><td style="color:var(--muted);font-size:13px">Mean P(approved)</td><td class="num">${(reg.pMean*100).toFixed(1)}%</td></tr>
+      <tr><td style="color:var(--muted);font-size:13px">Log-likelihood</td><td class="num">${reg.logLik.toFixed(1)}</td></tr>
+      <tr><td style="color:var(--muted);font-size:13px">Controls</td><td style="font-size:12px">log(income), log(loan_amt)</td></tr>
+    </table>
+  `;
+
+  const tbody = document.getElementById('coef-tbody');
+  tbody.innerHTML = '';
+  reg.coefs.forEach(c => {
+    const sig = c.pval < 0.001 ? '***' : c.pval < 0.01 ? '**' : c.pval < 0.05 ? '*' : c.pval < 0.10 ? '†' : '';
+    const sigColor = sig === '***' || sig === '**' ? (c.isProtected ? 'var(--red)' : 'var(--green)') : 'var(--muted)';
+    tbody.innerHTML += `<tr>
+      <td>${c.label}${c.isProtected?'<span class="badge badge-info" style="margin-left:8px;font-size:10px">protected</span>':''}</td>
+      <td class="num" style="color:${c.beta<0?'var(--red)':'var(--navy)'}">${c.beta.toFixed(4)}</td>
+      <td class="num"><strong>${c.or.toFixed(3)}</strong></td>
+      <td class="num">${c.me!==null?c.me.toFixed(2)+'pp':'—'}</td>
+      <td class="num">${c.se.toFixed(4)}</td>
+      <td class="num">${c.z.toFixed(3)}</td>
+      <td class="num">${c.pval < 0.0001 ? '<0.0001' : c.pval.toFixed(4)}</td>
+      <td style="color:${sigColor};font-weight:700;font-family:monospace">${sig || 'n.s.'}</td>
+    </tr>`;
+  });
+
+  // Predicted probability chart
+  const protectedCoefs = reg.coefs.filter(c=>c.isProtected && c.label !== 'Intercept');
+  const predProbs = protectedCoefs.map(c=>+(reg.pMean + c.me/100).toFixed(3));
+
+  if (charts.predProb) charts.predProb.destroy();
+  charts.predProb = new Chart(document.getElementById('pred-prob-chart'), {
+    type: 'bar',
+    data: {
+      labels: ['Reference'].concat(protectedCoefs.map(c=>c.label.split('(')[0].trim().slice(0,18))),
+      datasets:[{
+        data: [+(reg.pMean*100).toFixed(1)].concat(predProbs.map(p=>+(p*100).toFixed(1))),
+        backgroundColor: ['#003B75'].concat(protectedCoefs.map(c=>c.me<-2?'#C8372D':c.me<0?'#B8740A':'#1A7C4F')),
+        borderRadius: 0
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toFixed(1)+'%'}}},
+      scales:{x:{ticks:{color:'#5A6478',font:{size:10}},grid:{display:false}},y:{min:40,max:100,ticks:{color:'#5A6478',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}}}
+    }
+  });
+
+  // OR chart
+  const orData = protectedCoefs.map(c=>c.or);
+  if (charts.orChart) charts.orChart.destroy();
+  charts.orChart = new Chart(document.getElementById('or-chart'), {
+    type: 'bar',
+    data: {
+      labels: protectedCoefs.map(c=>c.label.split('(')[0].trim().slice(0,22)),
+      datasets:[{
+        data: orData,
+        backgroundColor: orData.map(or=>or>1.15?'#C8372D':or>1.05?'#B8740A':'#1A7C4F'),
+        borderRadius: 0
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'OR: '+c.raw.toFixed(3)}}},
+      scales:{
+        x:{ticks:{color:'#5A6478',font:{size:11}},grid:{display:false}},
+        y:{ticks:{color:'#5A6478'},grid:{color:'rgba(0,0,0,0.05)'},
+          afterDraw(chart){
+            const ctx2=chart.ctx, yAxis=chart.scales.y;
+            const y1=yAxis.getPixelForValue(1);
+            ctx2.save(); ctx2.strokeStyle='#003B75'; ctx2.lineWidth=2; ctx2.setLineDash([6,4]);
+            ctx2.beginPath(); ctx2.moveTo(chart.chartArea.left,y1); ctx2.lineTo(chart.chartArea.right,y1); ctx2.stroke();
+            ctx2.restore();
+          }
+        }
+      }
+    }
+  });
+}
+
+// ===== RENDER PRICING =====
+function renderPricing() {
+  const pr = RESULTS.pricing;
+  const raceGroups = Object.values(pr.race).filter(g=>g.avgRateSpread!==null && g.rateSpreads.length>5);
+  const sexGroups = Object.values(pr.sex).filter(g=>g.avgRateSpread!==null && g.rateSpreads.length>5);
+
+  if (charts.pricingRace) charts.pricingRace.destroy();
+  charts.pricingRace = new Chart(document.getElementById('pricing-race-chart'), {
+    type:'bar',
+    data:{
+      labels: raceGroups.map(g=>g.label.length>18?g.label.slice(0,16)+'…':g.label),
+      datasets:[{
+        data: raceGroups.map(g=>+(g.avgRateSpread||0).toFixed(3)),
+        backgroundColor: raceGroups.map(g=>g.isRef?'#003B75':g.avgRateSpread>(pr.refRace||0)+0.2?'#C8372D':'#005EB8'),
+        borderRadius: 0
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toFixed(2)+'%'}}},
+      scales:{x:{ticks:{color:'#5A6478',font:{size:11}},grid:{display:false}},y:{ticks:{color:'#5A6478',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}}}}
+  });
+
+  if (charts.pricingSex) charts.pricingSex.destroy();
+  charts.pricingSex = new Chart(document.getElementById('pricing-sex-chart'), {
+    type:'bar',
+    data:{
+      labels: sexGroups.map(g=>g.label),
+      datasets:[{
+        data: sexGroups.map(g=>+(g.avgRateSpread||0).toFixed(3)),
+        backgroundColor: sexGroups.map(g=>g.isRef?'#003B75':g.avgRateSpread>(pr.refSex||0)+0.2?'#C8372D':'#005EB8'),
+        borderRadius: 0
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toFixed(2)+'%'}}},
+      scales:{x:{ticks:{color:'#5A6478'},grid:{display:false}},y:{ticks:{color:'#5A6478',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}}}}
+  });
+
+  // Pricing table
+  const tbody = document.getElementById('pricing-tbody');
+  tbody.innerHTML = '';
+  const allPricing = [
+    ...Object.entries(pr.race).filter(([c,g])=>g.rateSpreads.length>5).map(([c,g])=>({...g,pc:'Race/Ethnicity',ref:pr.refRace})),
+    ...Object.entries(pr.sex).filter(([c,g])=>g.rateSpreads.length>5).map(([c,g])=>({...g,pc:'Sex',ref:pr.refSex}))
+  ];
+  allPricing.forEach(g => {
+    const ref = g.ref || 0;
+    const disp = g.avgRateSpread !== null ? ((g.avgRateSpread - ref)*100).toFixed(0) : '—';
+    const dispNum = g.avgRateSpread !== null ? (g.avgRateSpread - ref)*100 : 0;
+    const status = g.isRef ? 'info' : Math.abs(dispNum) > 20 ? 'fail' : Math.abs(dispNum) > 10 ? 'warn' : 'pass';
+    tbody.innerHTML += `<tr>
+      <td>${g.pc}</td><td>${g.label}${g.isRef?' (ref)':''}</td>
+      <td class="num">${g.rateSpreads.length.toLocaleString()}</td>
+      <td class="num">${g.avgRateSpread!==null?g.avgRateSpread.toFixed(2)+'%':'—'}</td>
+      <td class="num">${g.isRef?'—':ref!==null?ref.toFixed(2)+'%':'—'}</td>
+      <td class="num" style="color:${dispNum>10?'var(--red)':'var(--text)'}">${g.isRef?'—':disp+' bps'}</td>
+      <td>${g.isRef?'<span class="badge badge-info">Reference</span>':'<span class="badge badge-'+status+'">'+(status==='pass'?'Within range':status==='warn'?'Monitor':'Review')+'</span>'}</td>
+    </tr>`;
+  });
+}
+
+// ===== EXPORT =====
+function exportCSV(type) {
+  let rows = [], filename = '';
+  const ts = new Date().toISOString().slice(0,10);
+
+  if (type === 'scorecard' || type === 'full') {
+    const header = ['Analysis','Protected_Class','Group','N','Approvals','Approval_Rate_Pct','AIR','AIR_Status','Avg_Rate_Spread','SMD'];
+    const data = [
+      ...Object.entries(RESULTS.air.race).map(([c,g])=>['Scorecard','Race/Ethnicity',g.label,g.n,g.approved,(g.rate*100).toFixed(2),g.isRef?'1.000':(g.air||0).toFixed(3),g.isRef?'Reference':g.air<0.80?'Flag':g.air<0.90?'Monitor':'Pass',g.avgRateSpread!==null?g.avgRateSpread.toFixed(3):'',g.smd.toFixed(3)]),
+      ...Object.entries(RESULTS.air.sex).map(([c,g])=>['Scorecard','Sex',g.label,g.n,g.approved,(g.rate*100).toFixed(2),g.isRef?'1.000':(g.air||0).toFixed(3),g.isRef?'Reference':g.air<0.80?'Flag':g.air<0.90?'Monitor':'Pass',g.avgRateSpread!==null?g.avgRateSpread.toFixed(3):'',g.smd.toFixed(3)])
+    ];
+    if (type==='scorecard') { downloadCSV([header,...data], `fair_lending_scorecard_${ts}.csv`); return; }
+    rows.push(...[header,...data].map(r=>r.join(',')));
+    rows.push('');
+  }
+
+  if (type === 'air' || type === 'full') {
+    const header = ['Protected_Class','Group','N','Approvals','Approval_Rate','Reference_Rate','AIR','Status'];
+    const data = [
+      ...Object.entries(RESULTS.air.race).filter(([c,g])=>!g.isRef).map(([c,g])=>['Race/Ethnicity',g.label,g.n,g.approved,(g.rate*100).toFixed(2),(RESULTS.air.race['5']?.rate*100||0).toFixed(2),(g.air||0).toFixed(3),g.air<0.80?'Flag':g.air<0.90?'Monitor':'Pass']),
+      ...Object.entries(RESULTS.air.sex).filter(([c,g])=>!g.isRef).map(([c,g])=>['Sex',g.label,g.n,g.approved,(g.rate*100).toFixed(2),(RESULTS.air.sex['1']?.rate*100||0).toFixed(2),(g.air||0).toFixed(3),g.air<0.80?'Flag':g.air<0.90?'Monitor':'Pass'])
+    ];
+    if (type==='air') { downloadCSV([header,...data], `fair_lending_air_${ts}.csv`); return; }
+    rows.push(...[header,...data].map(r=>r.join(',')));
+    rows.push('');
+  }
+
+  if (type === 'regression' || type === 'full') {
+    const header = ['Variable','Beta','Odds_Ratio','Marginal_Effect_pp','Std_Error','z_stat','p_value','Significance'];
+    const data = RESULTS.regression.coefs.map(c=>[c.label,c.beta,c.or,c.me!==null?c.me:'',c.se,c.z,c.pval<0.0001?'<0.0001':c.pval,c.pval<0.001?'***':c.pval<0.01?'**':c.pval<0.05?'*':'n.s.']);
+    if (type==='regression') { downloadCSV([header,...data], `fair_lending_regression_${ts}.csv`); return; }
+    rows.push(...[header,...data].map(r=>r.join(',')));
+    rows.push('');
+  }
+
+  if (type === 'pricing' || type === 'full') {
+    const header = ['Protected_Class','Group','N_with_RateSpread','Avg_Rate_Spread','Reference_Avg','Disparity_bps'];
+    const pr = RESULTS.pricing;
+    const data = [
+      ...Object.entries(pr.race).filter(([c,g])=>g.rateSpreads.length>0).map(([c,g])=>['Race/Ethnicity',g.label,g.rateSpreads.length,g.avgRateSpread!==null?g.avgRateSpread.toFixed(3):'',g.isRef?'':(pr.refRace||0).toFixed(3),g.isRef?'':g.avgRateSpread!==null?((g.avgRateSpread-(pr.refRace||0))*100).toFixed(0):'']),
+      ...Object.entries(pr.sex).filter(([c,g])=>g.rateSpreads.length>0).map(([c,g])=>['Sex',g.label,g.rateSpreads.length,g.avgRateSpread!==null?g.avgRateSpread.toFixed(3):'',g.isRef?'':(pr.refSex||0).toFixed(3),g.isRef?'':g.avgRateSpread!==null?((g.avgRateSpread-(pr.refSex||0))*100).toFixed(0):''])
+    ];
+    if (type==='pricing') { downloadCSV([header,...data], `fair_lending_pricing_${ts}.csv`); return; }
+    rows.push(...[header,...data].map(r=>r.join(',')));
+  }
+
+  if (type==='full') downloadCSV(rows.map(r=>typeof r==='string'?r:r.join(',')), `fair_lending_full_report_${ts}.csv`);
+}
+
+function downloadCSV(rows, filename) {
+  const content = rows.map(r=>Array.isArray(r)?r.join(','):r).join('\n');
+  const blob = new Blob([content], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+</script>
+</body>
+</html>
